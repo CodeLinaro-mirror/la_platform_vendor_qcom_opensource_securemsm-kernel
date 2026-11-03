@@ -2104,6 +2104,11 @@ static int qseecom_set_client_mem_param(struct qseecom_dev_handle *data,
 {
 	int32_t ret = 0;
 	struct qseecom_set_sb_mem_param_req req;
+	struct dma_buf_attachment *attach = NULL;
+	struct sg_table *sgt = NULL;
+	struct dma_buf *dmabuf = NULL;
+	phys_addr_t phys;
+	void *virt = NULL;
 	size_t len;
 
 	/* Copy the relevant information needed for loading the image */
@@ -2121,10 +2126,12 @@ static int qseecom_set_client_mem_param(struct qseecom_dev_handle *data,
 			req.sb_len))
 		return -EFAULT;
 
-	ret = qseecom_vaddr_map(req.ifd_data_fd, &data->client.sb_phys,
-				(void **)&data->client.sb_virt,
-				 &data->client.sgt, &data->client.attach,
-				&len, &data->client.dmabuf);
+	/* An in-flight send may still use the current buffer unlocked */
+	if (data->client.dmabuf)
+		return -EBUSY;
+
+	ret = qseecom_vaddr_map(req.ifd_data_fd, &phys, &virt, &sgt, &attach,
+				&len, &dmabuf);
 	if (ret) {
 		pr_err("failed to convert ion_fd %d for lsnr %d with err: %d\n",
 			req.ifd_data_fd, data->client.app_id, ret);
@@ -2134,21 +2141,18 @@ static int qseecom_set_client_mem_param(struct qseecom_dev_handle *data,
 	if (len < req.sb_len) {
 		pr_err("Requested length (0x%x) is > allocated (%zu)\n",
 			req.sb_len, len);
-		ret = -EINVAL;
-		goto exit;
+		qseecom_vaddr_unmap(virt, sgt, attach, dmabuf);
+		return -EINVAL;
 	}
+	data->client.sb_phys = phys;
+	data->client.sb_virt = virt;
+	data->client.sgt = sgt;
+	data->client.attach = attach;
+	data->client.dmabuf = dmabuf;
 	data->client.sb_length = req.sb_len;
 	data->client.user_virt_sb_base = (uintptr_t)req.virt_sb_base;
 
-	return ret;
-exit:
-	if (data->client.dmabuf) {
-		qseecom_vaddr_unmap(data->client.sb_virt, data->client.sgt,
-			 data->client.attach, data->client.dmabuf);
-		MAKE_NULL(data->client.sgt,
-			data->client.attach, data->client.dmabuf);
-	}
-	return ret;
+	return 0;
 }
 
 static int __qseecom_listener_has_sent_rsp(struct qseecom_dev_handle *data,
