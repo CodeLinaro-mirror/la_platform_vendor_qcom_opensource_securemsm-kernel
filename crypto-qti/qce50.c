@@ -580,7 +580,7 @@ static int count_sg(struct scatterlist *sg, int nbytes)
 {
 	int i;
 
-	for (i = 0; nbytes > 0; i++, sg = sg_next(sg))
+	for (i = 0; nbytes > 0 && sg; i++, sg = sg_next(sg))
 		nbytes -= sg->length;
 	return i;
 }
@@ -2888,6 +2888,9 @@ static inline void qce_free_req_info(struct qce_device *pce_dev, int req_info,
 		bool is_complete)
 {
 	pce_dev->ce_request_info[req_info].xfer_type = QCE_XFER_TYPE_LAST;
+	pce_dev->ce_request_info[req_info].in_prog = false;
+	pce_dev->ce_request_info[req_info].areq = NULL;
+	pce_dev->ce_request_info[req_info].qce_err_cb = NULL;
 	if (atomic_xchg(&pce_dev->ce_request_info[req_info].in_use,
 						false)) {
 		if (req_info < MAX_QCE_BAM_REQ && is_complete)
@@ -4382,13 +4385,9 @@ static void qce_core_error_intr_irq(struct qce_device *pce_dev,
 				continue;
 			ce_req_info->in_prog = false;
 			pr_err("Shutting down request: %d\n", req_info);
-			if (ce_req_info->qce_err_cb) {
+			if (ce_req_info->qce_err_cb)
 				ce_req_info->qce_err_cb(ce_req_info->areq,
 							&qce_err);
-			} else {
-				panic("No error callback for req_info: %d.\n",
-				      req_info);
-			}
 		}
 	}
 }
