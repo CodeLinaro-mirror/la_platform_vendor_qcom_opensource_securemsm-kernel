@@ -81,6 +81,13 @@ ifeq ($(TARGET_BOARD_PLATFORM), gen5)
   endif
 endif
 
+# Disable unused securemsm drivers for _tiny_32go targets.
+ifeq ($(TARGET_BOARD_SUFFIX),_tiny_32go)
+  ENABLE_QCRYPTO_DLKM := false
+  ENABLE_HDCP_QSEECOM_DLKM := false
+  ENABLE_SMMU_PROXY := false
+endif
+
 # Enable Hibernate kernel module
 ifeq ($(ENABLE_SECUREMSM_DLKM), true)
   ifeq ($(filter $(TARGET_BOARD_PLATFORM), seraph vienna),$(TARGET_BOARD_PLATFORM))
@@ -110,6 +117,8 @@ endif #ENABLE_HDCP_QSEECOM_DLKM
 ifeq ($(ENABLE_SMMU_PROXY), true)
 BOARD_VENDOR_KERNEL_MODULES += $(KERNEL_MODULES_OUT)/smmu_proxy_dlkm.ko
 BOARD_VENDOR_RAMDISK_KERNEL_MODULES += $(KERNEL_MODULES_OUT)/smmu_proxy_dlkm.ko
+BOARD_VENDOR_RAMDISK_RECOVERY_KERNEL_MODULES_LOAD += $(KERNEL_MODULES_OUT)/smmu_proxy_dlkm.ko
+BOARD_VENDOR_RAMDISK_KERNEL_MODULES_LOAD += $(KERNEL_MODULES_OUT)/smmu_proxy_dlkm.ko
 endif #ENABLE_SMMU_PROXY
 
 ifeq ($(ENABLE_SMCINVOKE_DLKM), true)
