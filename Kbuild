@@ -1,4 +1,4 @@
-ifeq ($(TARGET_MACHINE), pebble)
+ifeq ($(TARGET_MACHINE), pebble kalama)
 LINUXINCLUDE := $(SOCINCLUDE) \
                 $(LINUXINCLUDE)
 endif

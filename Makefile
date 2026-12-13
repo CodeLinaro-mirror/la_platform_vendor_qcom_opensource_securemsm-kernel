@@ -1,6 +1,6 @@
 M=$(PWD)
 SSG_MODULE_ROOT=$(KERNEL_SRC)/$(M)
-ifeq ($(TARGET_MACHINE), pebble)
+ifeq ($(TARGET_MACHINE), pebble kalama)
     SSG_MODULE_ROOT=$(M)
 endif
 INC=-I/$(M)/linux/*
